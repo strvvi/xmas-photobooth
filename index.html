@@ -1,0 +1,504 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <title>Last Christmas Photobooth 🎄 復古聖誕拍貼機</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Caveat:wght@600;700&family=DM+Mono:wght@400;500&family=Noto+Sans+TC:wght@400;500;700&family=Noto+Serif+TC:wght@500;700&family=Playfair+Display:ital,wght@0,600;0,700;1,600&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="./css/styles.css" />
+</head>
+<body>
+  <!-- Cozy Falling Snow Layer -->
+  <div class="snow-layer" aria-hidden="true" id="snow-layer"></div>
+
+  <!-- Global Top Audio Controls -->
+  <div class="floating-audio-bar">
+    <button id="btn-open-gift-modal" class="audio-pill" title="製作專屬聖誕送禮連結">
+      <span>💌 製作送禮連結</span>
+    </button>
+    <button id="btn-toggle-bgm" class="audio-pill" title="聖誕鋼琴背景音">
+      <span class="dot"></span>
+      <span id="bgm-label">♫ 聖誕鋼琴：關</span>
+    </button>
+    <button id="btn-toggle-sfx" class="audio-pill active" title="快門與出紙音效">
+      <span id="sfx-label">🔊 音效：開</span>
+    </button>
+  </div>
+
+  <!-- Hidden Upload Input (works from entrance or capture) -->
+  <input type="file" id="photo-upload-input" accept="image/*" multiple hidden />
+
+  <!-- ==================== VIEW 0: CHRISTMAS GIFT ENVELOPE ==================== -->
+  <section id="view-envelope" class="view active">
+    <div class="envelope-stage">
+      <div class="envelope-eyebrow">✦ YOU'VE GOT A CHRISTMAS GIFT ✦</div>
+      <div class="envelope-wrapper" id="envelope-wrapper">
+        <div class="envelope-back"></div>
+        <div class="letter-card" id="letter-card">
+          <div class="letter-stamp">DEC 25 🎄</div>
+          <h2 class="letter-to" id="letter-to-display">給最特別的你：</h2>
+          <p class="letter-body" id="letter-body-display">上次聽你說聖誕節想拍拍貼，但又不想出門排隊，所以我幫你做了一台專屬聖誕拍貼機！在家想重拍幾次都可以，還可以跟烏薩奇一起合照喔 📸✨</p>
+          <div class="letter-from" id="letter-from-display">— Merry Christmas ❤️</div>
+          <button id="btn-enter-from-letter" class="btn-enter-booth">
+            拉開拍貼亭布簾 →
+          </button>
+        </div>
+        <div class="envelope-front"></div>
+        <div class="envelope-flap" id="envelope-flap"></div>
+        <button class="wax-seal-btn" id="btn-open-envelope" aria-label="拆開聖誕信封">
+          <span>❤️</span>
+          <small>點我拆信</small>
+        </button>
+      </div>
+      <button id="btn-skip-envelope" class="skip-envelope-link">直接進入拍貼亭 →</button>
+    </div>
+  </section>
+
+  <!-- ==================== VIEW 1: ENTRANCE / CURTAIN BOOTH ==================== -->
+  <main id="view-entrance" class="view">
+    <div class="booth-cabinet">
+      <!-- Marquee Sign with Glowing Bulbs -->
+      <header class="booth-marquee">
+        <div class="bulb-row" aria-hidden="true">
+          <span></span><span></span><span></span><span></span><span></span><span></span><span></span>
+          <span></span><span></span><span></span><span></span><span></span><span></span><span></span>
+        </div>
+        <div class="marquee-title-wrap">
+          <span class="marquee-eyebrow">★ HOLIDAY EDITION • 8 POSES ★</span>
+          <h1 class="marquee-title">Christmas Photobooth</h1>
+          <p class="marquee-sub">Last Christmas 復古四格拍貼亭 • 在家也能無限重拍</p>
+        </div>
+      </header>
+
+      <div class="booth-body">
+        <!-- Left Info & Sample Strip Panel -->
+        <section class="booth-side-panel">
+          <div class="sample-strip-showcase">
+            <div class="mini-strip">
+              <img src="./assets/samples/sample-1.jpg" alt="Sample 1" />
+              <img src="./assets/samples/sample-2.jpg" alt="Sample 2" />
+              <img src="./assets/samples/sample-3.jpg" alt="Sample 3" />
+              <img src="./assets/samples/sample-4.jpg" alt="Sample 4" />
+              <div class="mini-strip-footer">Merry Christmas</div>
+            </div>
+            <div class="sample-info">
+              <span class="badge-gold">8 POSES • 2 STRIPS</span>
+              <h2>挑選你的聖誕拍貼模板</h2>
+              <div class="entrance-template-picker" id="entrance-template-picker"></div>
+            </div>
+          </div>
+
+          <div class="entrance-secondary-actions">
+            <button id="btn-upload-direct" class="btn-outline-cream">
+              <span>🖼️ 直接上傳照片製作（免鏡頭）</span>
+            </button>
+            <button id="btn-demo-mode" class="btn-ghost-cream">
+              <span>✨ 用上傳的範例照搶先體驗編輯器</span>
+            </button>
+          </div>
+        </section>
+
+        <!-- Right Velvet Curtain Entrance -->
+        <section class="booth-curtain-stage" id="curtain-trigger" role="button" tabindex="0" aria-label="點擊拉開布簾進入拍貼亭">
+          <div class="curtain-rod"></div>
+          <div class="booth-interior-glow">
+            <div class="entering-message" id="entering-message">
+              <p class="entering-lyric">Last Christmas...</p>
+              <p class="entering-status">正在進入拍貼亭中 ✨</p>
+            </div>
+          </div>
+          <div class="velvet-curtain left-panel" id="curtain-left"></div>
+          <div class="velvet-curtain right-panel" id="curtain-right"></div>
+          <div class="curtain-cta-card" id="curtain-cta">
+            <div class="cta-icon">📸</div>
+            <div class="cta-main">進入拍貼亭</div>
+            <div class="cta-sub">點擊紅絲絨布簾即可拉開喔</div>
+          </div>
+        </section>
+      </div>
+    </div>
+  </main>
+
+  <!-- ==================== VIEW 2: CAPTURE STUDIO ==================== -->
+  <section id="view-capture" class="view">
+    <div class="capture-shell">
+      <!-- Top Lyric & Pose Header -->
+      <header class="capture-header">
+        <div class="pose-counter-pill" id="capture-progress-pill">POSE 1 / 8</div>
+        <h2 class="pose-title-display" id="pose-title">gave you my heart</h2>
+        <p class="pose-tip-display" id="pose-tip">"Last Christmas, I gave you my heart..." 雙手在胸前比出愛心，給鏡頭一個溫暖微笑</p>
+      </header>
+
+      <!-- Main Stage: Viewfinder + Pose Reference Card -->
+      <div class="capture-stage">
+        <!-- Viewfinder Column -->
+        <div class="viewfinder-column">
+          <div class="viewfinder-frame" id="viewfinder-frame">
+            <video id="webcam-video" autoplay playsinline muted></video>
+            <!-- Fallback when camera unavailable or user wants upload -->
+            <div id="camera-fallback" class="camera-fallback hidden">
+              <div class="fallback-icon">📷</div>
+              <p id="camera-fallback-msg">尚未開啟相機權限或找不到鏡頭</p>
+              <div class="fallback-actions">
+                <button id="btn-retry-camera" class="btn-cream-sm">重新開啟鏡頭</button>
+                <button id="btn-fallback-upload" class="btn-outline-sm">改用上傳照片</button>
+                <button id="btn-fallback-demo" class="btn-outline-sm">填入範例照試玩</button>
+              </div>
+            </div>
+
+            <!-- Live Template Overlay (Usagi/Momonga Co-Photo or Lyric Caption right in viewfinder!) -->
+            <div id="live-template-overlay" class="live-template-overlay"></div>
+
+            <!-- Live Motion REC Indicator -->
+            <div class="rec-badge hidden" id="rec-badge">
+              <span class="rec-dot"></span> LIVE 動態錄製中
+            </div>
+
+            <!-- Retake Mode Banner -->
+            <div class="retake-banner hidden" id="retake-banner">
+              正在單格重拍：第 <span id="retake-slot-num">1</span> 張
+            </div>
+
+            <!-- Countdown Number -->
+            <div class="countdown-overlay hidden" id="countdown-overlay">3</div>
+
+            <!-- Flash Burst -->
+            <div class="flash-overlay" id="flash-overlay"></div>
+
+            <!-- Mobile Compact Pose Preview Badge -->
+            <div class="mobile-pose-pip" id="mobile-pose-pip">
+              <img id="mobile-pose-img" src="./assets/poses/pose-1.jpg" alt="示範姿勢" />
+              <span>跟著擺</span>
+            </div>
+          </div>
+
+          <!-- Quick Filter & Camera Utility Bar -->
+          <div class="capture-toolbar">
+            <div class="filter-pills" id="capture-filter-pills"></div>
+            <div class="camera-utils">
+              <button id="btn-capture-template" class="util-chip active" title="切換拍貼模板">🎀 歌詞模板</button>
+              <button id="btn-beauty-toggle" class="util-chip" title="柔焦美肌">✨ 柔光</button>
+              <button id="btn-mirror-toggle" class="util-chip active" title="鏡像翻轉">⇄ 鏡像</button>
+              <button id="btn-timer-toggle" class="util-chip" title="倒數秒數">⏱ 3秒</button>
+              <button id="btn-switch-cam" class="util-chip" title="切換前後鏡頭">🔄 鏡頭</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Right Side: Pose Reference Card (Desktop & Tablet) -->
+        <aside class="pose-guide-column" id="pose-guide-column">
+          <div class="pose-ref-card">
+            <div class="ref-card-badge">現在是這個</div>
+            <div class="ref-photo-wrap">
+              <img id="ref-pose-img" src="./assets/poses/pose-1.jpg" alt="Pose reference" />
+            </div>
+            <div class="ref-card-title" id="ref-pose-title">gave you my heart</div>
+            <div class="ref-card-sub" id="ref-pose-sub">雙手在胸前比出愛心</div>
+          </div>
+
+          <div class="next-pose-card" id="next-pose-card">
+            <img id="next-pose-img" src="./assets/poses/pose-2.jpg" alt="Next pose" />
+            <div class="next-pose-meta">
+              <span class="next-label">下一個姿勢預覽</span>
+              <strong id="next-pose-title">twice shy</strong>
+            </div>
+          </div>
+        </aside>
+      </div>
+
+      <!-- Captured 8-Slot Filmstrip (Click any slot to retake!) -->
+      <div class="capture-filmstrip-wrap">
+        <div class="filmstrip-hint">點擊任一格可單獨重拍或跳至該格</div>
+        <div class="capture-filmstrip" id="capture-filmstrip"></div>
+      </div>
+
+      <!-- Bottom Primary Controls -->
+      <footer class="capture-controls">
+        <button id="btn-leave-booth" class="btn-dark-pill">← 離開拍貼亭</button>
+        <button id="btn-toggle-guide" class="btn-dark-pill">隱藏姿勢範例</button>
+        <button id="btn-upload-slot" class="btn-dark-pill">🖼️ 上傳照片</button>
+        <button id="btn-auto-shoot" class="btn-primary-gold">📸 開始自動連拍</button>
+        <button id="btn-single-shoot" class="btn-cream-pill">拍這一張</button>
+        <button id="btn-go-print" class="btn-green-pill hidden">完成並沖印 →</button>
+      </footer>
+    </div>
+  </section>
+
+  <!-- ==================== VIEW 3: PRINTING ANIMATION ==================== -->
+  <section id="view-printing" class="view">
+    <div class="printing-stage">
+      <div class="printing-status-pill" id="printing-status-pill">
+        <span class="pulse-dot"></span>
+        <span>2 條聖誕拍貼正在緩慢印出中...</span>
+      </div>
+
+      <div class="printer-dispenser">
+        <div class="dispenser-header">
+          <span class="dispenser-screw"></span>
+          <span class="dispenser-label">Photos</span>
+          <span class="dispenser-screw"></span>
+        </div>
+        <div class="dispenser-slot">
+          <div class="slot-shadow"></div>
+          <div class="printed-strips-tray" id="printed-strips-tray">
+            <canvas id="print-strip-1" class="printed-strip-canvas"></canvas>
+            <canvas id="print-strip-2" class="printed-strip-canvas"></canvas>
+          </div>
+        </div>
+      </div>
+
+      <button id="btn-skip-print" class="btn-cream-pill printing-next-btn hidden">
+        挑選底紙、貼紙與匯出 →
+      </button>
+    </div>
+  </section>
+
+  <!-- ==================== VIEW 4: CUSTOMIZATION & EXPORT STUDIO ==================== -->
+  <section id="view-studio" class="view">
+    <div class="studio-layout">
+      <!-- Left: Interactive Canvas Preview & Photo Slot Manager -->
+      <div class="studio-preview-col">
+        <div class="studio-top-bar">
+          <button id="btn-back-capture" class="btn-dark-pill">← 返回拍照</button>
+          <div class="live-preview-controls">
+            <button id="btn-toggle-live-play" class="btn-live-pill">▶ 預覽動態四格</button>
+            <button id="btn-doodle-mode" class="btn-dark-pill">✏️ 手繪塗鴉：關</button>
+          </div>
+        </div>
+
+        <!-- Interactive Composition Stage -->
+        <div class="canvas-stage-wrap" id="canvas-stage-wrap">
+          <div class="canvas-container" id="canvas-container">
+            <canvas id="studio-canvas"></canvas>
+            <!-- Interactive Sticker Overlay Layer -->
+            <div id="sticker-overlay" class="sticker-overlay"></div>
+          </div>
+        </div>
+
+        <!-- Doodle Toolbar (visible when doodle mode active) -->
+        <div class="doodle-bar hidden" id="doodle-bar">
+          <span class="doodle-label">畫筆顏色：</span>
+          <div class="doodle-colors" id="doodle-colors">
+            <button class="color-dot active" data-color="#fffdf9" style="background:#fffdf9"></button>
+            <button class="color-dot" data-color="#d62828" style="background:#d62828"></button>
+            <button class="color-dot" data-color="#f9c74f" style="background:#f9c74f"></button>
+            <button class="color-dot" data-color="#2d6a4f" style="background:#2d6a4f"></button>
+            <button class="color-dot" data-color="#221d1a" style="background:#221d1a"></button>
+          </div>
+          <label class="doodle-size-wrap">
+            粗細
+            <input type="range" id="doodle-size" min="3" max="18" value="7" />
+          </label>
+          <button id="btn-doodle-undo" class="btn-mini">復原</button>
+          <button id="btn-doodle-clear" class="btn-mini">清除塗鴉</button>
+        </div>
+
+        <!-- Single-slot Retake, Reorder, Crop & Usagi Anti-Block Controls -->
+        <div class="studio-reorder-card">
+          <div class="reorder-header">
+            <span>🎞️ 照片排序、單格重拍與構圖微調</span>
+            <small>點選任一格微調裁切與角色位置 • 拖曳可互換順序</small>
+          </div>
+          <div class="studio-slot-list" id="studio-slot-list"></div>
+
+          <!-- Per-Slot Crop & Usagi Anti-Face-Block Fine-Tuning Panel -->
+          <div class="slot-tuner-panel" id="slot-tuner-panel">
+            <div class="tuner-head">
+              <strong id="tuner-slot-title">正在微調：第 1 格</strong>
+              <button id="btn-reset-slot-crop" class="btn-mini">↺ 重設這格</button>
+            </div>
+            <div class="tuner-grid">
+              <label class="tuner-slider">
+                <span>↕ 上下裁切</span>
+                <input type="range" id="crop-offset-y" min="-100" max="100" value="0" />
+              </label>
+              <label class="tuner-slider">
+                <span>↔ 左右微調</span>
+                <input type="range" id="crop-offset-x" min="-100" max="100" value="0" />
+              </label>
+              <label class="tuner-slider">
+                <span>🔍 畫面縮放</span>
+                <input type="range" id="crop-zoom" min="100" max="170" value="100" />
+              </label>
+            </div>
+
+            <!-- Usagi/Momonga Anti-Face-Block Controls (visible in usagi-collab mode) -->
+            <div class="collab-tuner-row hidden" id="collab-tuner-row">
+              <div class="collab-tuner-label">🐰 這格角色防擋臉微調：</div>
+              <div class="collab-tuner-controls">
+                <select id="collab-char-select" class="tuner-select">
+                  <option value="default">預設角色</option>
+                  <option value="usagi-xmas">聖誕烏薩奇</option>
+                  <option value="usagi-flower">花環烏薩奇</option>
+                  <option value="momonga">小桃飛鼠</option>
+                  <option value="duo">雙烏薩奇合照</option>
+                  <option value="none">這格不放角色</option>
+                </select>
+                <button id="btn-collab-flip-side" class="btn-mini">⇄ 換左/右側</button>
+                <label class="tuner-slider compact">
+                  <span>大小</span>
+                  <input type="range" id="collab-char-size" min="26" max="58" value="42" />
+                </label>
+              </div>
+            </div>
+          </div>
+
+          <div class="sample-picker-row">
+            <span class="sample-picker-label">🌟 快速套用範例照（點選下方照片填入目前選取格，或點「全部套用」）：</span>
+            <div class="sample-picker-thumbs" id="studio-sample-picker"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Right: Customization Panel ("Pick your paper") -->
+      <aside class="studio-panel-col">
+        <div class="panel-header">
+          <span class="panel-eyebrow">PICK YOUR PAPER & DECORATE</span>
+          <h2>客製化你的聖誕拍貼</h2>
+        </div>
+
+        <!-- Tabs for Clean Navigation -->
+        <div class="panel-tabs">
+          <button class="panel-tab active" data-tab="style">底紙與濾鏡</button>
+          <button class="panel-tab" data-tab="decorate">貼紙與塗鴉</button>
+          <button class="panel-tab" data-tab="text">留言與版面</button>
+        </div>
+
+        <!-- TAB 1: Template, Paper, Frame, Filters -->
+        <div class="tab-content active" id="tab-style">
+          <div class="control-group">
+            <label class="group-label">拍貼模板（歌詞 / 烏薩奇合照）</label>
+            <div class="studio-template-grid" id="studio-template-grid"></div>
+          </div>
+
+          <div class="control-group">
+            <label class="group-label">挑選背景底紙</label>
+            <div class="paper-grid" id="paper-grid"></div>
+          </div>
+
+          <div class="control-group">
+            <label class="group-label">拍貼邊框顏色</label>
+            <div class="frame-color-row" id="frame-color-row"></div>
+          </div>
+
+          <div class="control-group">
+            <div class="group-label-row">
+              <label class="group-label">底片濾鏡</label>
+              <label class="inline-switch">
+                <input type="checkbox" id="studio-beauty-toggle" />
+                <span>✨ 柔焦美肌</span>
+              </label>
+            </div>
+            <div class="studio-filter-grid" id="studio-filter-grid"></div>
+          </div>
+        </div>
+
+        <!-- TAB 2: Stickers & Doodles -->
+        <div class="tab-content" id="tab-decorate">
+          <div class="control-group">
+            <label class="group-label">點擊加入聖誕貼紙（拖曳移動、拉角落縮放旋轉）</label>
+            <div class="sticker-palette" id="sticker-palette"></div>
+          </div>
+          <div class="control-group">
+            <div class="sticker-actions-row">
+              <button id="btn-clear-stickers" class="btn-outline-dark">清除全部貼紙</button>
+              <button id="btn-open-doodle" class="btn-outline-dark">✏️ 開啟 / 關閉手繪塗鴉</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- TAB 3: Layout, Strip Selection, Note & Date -->
+        <div class="tab-content" id="tab-text">
+          <div class="control-group">
+            <label class="group-label">輸出尺寸</label>
+            <div class="segmented-row" id="layout-selector">
+              <button class="seg-btn active" data-layout="story-9-16">限時動態 9:16</button>
+              <button class="seg-btn" data-layout="post-4-5">貼文 4:5</button>
+            </div>
+          </div>
+
+          <div class="control-group">
+            <label class="group-label">顯示拍貼條數</label>
+            <div class="segmented-row" id="strip-mode-selector">
+              <button class="seg-btn active" data-mode="both">2 條一起</button>
+              <button class="seg-btn" data-mode="strip1">第 1 條</button>
+              <button class="seg-btn" data-mode="strip2">第 2 條</button>
+            </div>
+          </div>
+
+          <div class="control-group">
+            <label class="group-label" for="custom-note-input">專屬聖誕留言</label>
+            <input type="text" id="custom-note-input" class="text-input" maxlength="28" value="Merry Christmas" placeholder="輸入你的祝福..." />
+          </div>
+
+          <div class="control-group">
+            <div class="group-label-row">
+              <label class="group-label" for="custom-date-input">顯示日期</label>
+              <label class="inline-switch">
+                <input type="checkbox" id="show-date-toggle" checked />
+                <span>顯示</span>
+              </label>
+            </div>
+            <input type="text" id="custom-date-input" class="text-input" maxlength="20" value="2026.12.25" />
+          </div>
+
+          <div class="control-group">
+            <label class="group-label">字體風格</label>
+            <div class="segmented-row" id="font-style-selector">
+              <button class="seg-btn active" data-font="handwritten">手寫溫度</button>
+              <button class="seg-btn" data-font="serif">復古襯線</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Export Buttons (Always Sticky at Bottom of Panel) -->
+        <div class="export-footer">
+          <button id="btn-export-png" class="btn-export-primary">
+            <span>↓ 儲存高畫質照片 (PNG)</span>
+          </button>
+          <button id="btn-export-gif" class="btn-export-gif">
+            <span>✦ 匯出動態四格 (GIF)</span>
+          </button>
+          <div id="export-status" class="export-status hidden"></div>
+        </div>
+      </aside>
+    </div>
+  </section>
+
+  <!-- Gift Link Builder Modal -->
+  <div id="gift-modal" class="modal-backdrop hidden">
+    <div class="modal-card">
+      <div class="modal-head">
+        <h3>💌 製作專屬聖誕送禮連結</h3>
+        <button id="btn-close-gift-modal" class="modal-close">×</button>
+      </div>
+      <p class="modal-desc">填寫你想對對方說的話，複製專屬連結傳給對方，對方打開就會先拆開你的聖誕信封再進入拍貼亭！</p>
+      <div class="modal-form">
+        <label>
+          <span>給誰（稱呼）</span>
+          <input type="text" id="gift-to-input" class="text-input" placeholder="例如：小美、寶貝" />
+        </label>
+        <label>
+          <span>信件祝福內容</span>
+          <textarea id="gift-msg-input" class="text-input" rows="3" placeholder="寫一段聖誕祝福..."></textarea>
+        </label>
+        <label>
+          <span>你的署名</span>
+          <input type="text" id="gift-from-input" class="text-input" placeholder="例如：Anton ❤️" />
+        </label>
+      </div>
+      <div class="modal-actions">
+        <button id="btn-preview-gift" class="btn-outline-dark">預覽拆信效果</button>
+        <button id="btn-copy-gift-link" class="btn-export-primary">📋 複製專屬送禮連結</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast Notification -->
+  <div id="toast" class="toast hidden"></div>
+
+  <script type="module" src="./js/app.js"></script>
+</body>
+</html>

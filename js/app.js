@@ -89,6 +89,15 @@ const els = {
   letterBodyDisplay: document.getElementById('letter-body-display'),
   letterFromDisplay: document.getElementById('letter-from-display'),
 
+  // Export Modal (iOS-friendly long-press & Web Share)
+  exportModal: document.getElementById('export-modal'),
+  exportModalTitle: document.getElementById('export-modal-title'),
+  exportModalDesc: document.getElementById('export-modal-desc'),
+  exportPreviewImg: document.getElementById('export-preview-img'),
+  btnCloseExportModal: document.getElementById('btn-close-export-modal'),
+  btnNativeShare: document.getElementById('btn-native-share'),
+  btnDirectDownload: document.getElementById('btn-direct-download'),
+
   // Gift Modal
   giftModal: document.getElementById('gift-modal'),
   btnCloseGiftModal: document.getElementById('btn-close-gift-modal'),
@@ -1228,6 +1237,46 @@ function stopLivePlayback() {
   if (state.view === 'studio') redrawStudio();
 }
 
+let lastExportObjectUrl = null;
+let lastExportFile = null;
+
+function isMobileOrIOS() {
+  return /iPad|iPhone|iPod|Android/i.test(navigator.userAgent) ||
+    (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+}
+
+function openExportModal(blob, filename, title) {
+  if (lastExportObjectUrl) {
+    URL.revokeObjectURL(lastExportObjectUrl);
+  }
+  const url = URL.createObjectURL(blob);
+  lastExportObjectUrl = url;
+  lastExportFile = new File([blob], filename, { type: blob.type });
+
+  els.exportModalTitle.textContent = title;
+  els.exportPreviewImg.src = url;
+  els.btnDirectDownload.href = url;
+  els.btnDirectDownload.download = filename;
+
+  const canShareFiles =
+    typeof navigator.canShare === 'function' &&
+    typeof navigator.share === 'function' &&
+    navigator.canShare({ files: [lastExportFile] });
+
+  els.btnNativeShare.classList.toggle('hidden', !canShareFiles);
+  els.exportModal.classList.remove('hidden');
+
+  // On desktop browsers, also trigger automatic file download directly via Blob URL
+  if (!isMobileOrIOS()) {
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = filename;
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+  }
+}
+
 async function exportStaticPng() {
   boothAudio.playPop(640);
   els.btnExportPng.disabled = true;
@@ -1238,14 +1287,16 @@ async function exportStaticPng() {
   const outCanvas = document.createElement('canvas');
   renderComposition(outCanvas, state, null, 1.0);
 
-  const link = document.createElement('a');
-  link.download = `christmas-photobooth-${Date.now()}.png`;
-  link.href = outCanvas.toDataURL('image/png');
-  link.click();
+  const blob = await new Promise((resolve) => outCanvas.toBlob(resolve, 'image/png'));
+  const filename = `christmas-photobooth-${Date.now()}.png`;
+
+  if (blob) {
+    openExportModal(blob, filename, '高畫質照片已準備完成 (PNG)');
+  }
 
   els.btnExportPng.disabled = false;
-  els.exportStatus.textContent = '已儲存高畫質聖誕拍貼 (PNG)';
-  showToast('下載完成，可以分享到限時動態');
+  els.exportStatus.textContent = '高畫質聖誕拍貼已準備完成 (PNG)';
+  showToast(isMobileOrIOS() ? '可長按圖片儲存到相簿，或點下方分享按鈕' : '下載完成，可以分享到限時動態');
 }
 
 async function exportAnimatedGif() {
@@ -1271,17 +1322,13 @@ async function exportAnimatedGif() {
   }
 
   const blob = encoder.finish();
-  const url = URL.createObjectURL(blob);
-  const link = document.createElement('a');
-  link.download = `christmas-live-photobooth-${Date.now()}.gif`;
-  link.href = url;
-  link.click();
-  setTimeout(() => URL.revokeObjectURL(url), 5000);
+  const filename = `christmas-live-photobooth-${Date.now()}.gif`;
+  openExportModal(blob, filename, '動態四格已準備完成 (GIF)');
 
   els.btnExportGif.disabled = false;
   els.btnExportPng.disabled = false;
   els.exportStatus.textContent = '動態四格 GIF 匯出成功';
-  showToast('動態四格 GIF 已下載');
+  showToast(isMobileOrIOS() ? '可長按動態圖片儲存，或點下方分享按鈕' : '動態四格 GIF 已下載');
 }
 
 // ==================== UPLOAD & DEMO PHOTOS ====================
@@ -1383,6 +1430,27 @@ function bindEvents() {
   els.btnSkipEnvelope.addEventListener('click', () => {
     boothAudio.playPop(540);
     switchView('entrance');
+  });
+
+  // Export Modal Events
+  els.btnCloseExportModal.addEventListener('click', () => {
+    els.exportModal.classList.add('hidden');
+  });
+
+  els.exportModal.addEventListener('click', (e) => {
+    if (e.target === els.exportModal) els.exportModal.classList.add('hidden');
+  });
+
+  els.btnNativeShare.addEventListener('click', async () => {
+    if (!lastExportFile || !navigator.share) return;
+    try {
+      await navigator.share({
+        files: [lastExportFile],
+        title: 'Christmas Photobooth',
+      });
+    } catch {
+      // User cancelled share sheet
+    }
   });
 
   // Gift Link Builder Modal

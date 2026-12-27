@@ -2008,6 +2008,35 @@
   flex: 1;
 }
 
+.export-modal-card {
+  max-width: 480px;
+}
+
+.export-preview-frame {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  background: var(--color-paper);
+  border: var(--rule-hair) solid var(--color-rule);
+  padding: var(--space-sm);
+  max-height: 54dvh;
+  overflow: auto;
+}
+
+.export-preview-frame img {
+  display: block;
+  max-width: 100%;
+  max-height: 50dvh;
+  width: auto;
+  height: auto;
+  -webkit-touch-callout: default;
+  user-select: auto;
+}
+
+.modal-actions a.btn-ink {
+  text-decoration: none;
+}
+
 /* Toast */
 .toast {
   position: fixed;

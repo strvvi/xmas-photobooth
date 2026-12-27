@@ -389,25 +389,34 @@ function applyLiveVideoStyle() {
   els.webcamVideo.style.filter = getPreviewCssFilter(state.filterId, state.beautyGlow);
 }
 
-function captureVideoFrame(targetSize = 720) {
+function captureVideoFrame(targetWidth = 960) {
   const video = els.webcamVideo;
   if (!video.videoWidth || !video.videoHeight) return null;
 
-  const canvas = document.createElement('canvas');
+  const targetRatio = 4 / 3;
+  const targetHeight = Math.round(targetWidth / targetRatio);
   const sw = video.videoWidth;
   const sh = video.videoHeight;
-  const minSide = Math.min(sw, sh);
-  const sx = (sw - minSide) / 2;
-  const sy = (sh - minSide) / 2;
+  const srcRatio = sw / sh;
 
-  canvas.width = targetSize;
-  canvas.height = targetSize;
+  let sx = 0, sy = 0, cropW = sw, cropH = sh;
+  if (srcRatio > targetRatio) {
+    cropW = sh * targetRatio;
+    sx = (sw - cropW) / 2;
+  } else {
+    cropH = sw / targetRatio;
+    sy = (sh - cropH) / 2;
+  }
+
+  const canvas = document.createElement('canvas');
+  canvas.width = targetWidth;
+  canvas.height = targetHeight;
   const ctx = canvas.getContext('2d');
   if (state.mirrored) {
-    ctx.translate(targetSize, 0);
+    ctx.translate(targetWidth, 0);
     ctx.scale(-1, 1);
   }
-  ctx.drawImage(video, sx, sy, minSide, minSide, 0, 0, targetSize, targetSize);
+  ctx.drawImage(video, sx, sy, cropW, cropH, 0, 0, targetWidth, targetHeight);
   return canvas;
 }
 
@@ -510,13 +519,13 @@ async function runCountdownAndSnap(slotIndex) {
   void els.flashOverlay.offsetWidth;
   els.flashOverlay.classList.add('firing');
 
-  const finalCanvas = captureVideoFrame(720);
+  const finalCanvas = captureVideoFrame(960);
   if (finalCanvas) {
-    // Append final crisp frame at end of live clip
+    // Append final crisp 4:3 frame at end of live clip
     const smallFinal = document.createElement('canvas');
-    smallFinal.width = 320;
-    smallFinal.height = 320;
-    smallFinal.getContext('2d').drawImage(finalCanvas, 0, 0, 320, 320);
+    smallFinal.width = 360;
+    smallFinal.height = 270;
+    smallFinal.getContext('2d').drawImage(finalCanvas, 0, 0, 360, 270);
     liveFrames.push(smallFinal, smallFinal);
 
     state.photos[slotIndex] = {
@@ -690,7 +699,7 @@ async function startPrintingSequence() {
 
 function renderStripCanvasOnly(canvas, photos4, opts) {
   canvas.width = 320;
-  canvas.height = 935;
+  canvas.height = 1008;
   const ctx = canvas.getContext('2d');
   // Reuse full renderer on a cropped strip composition
   const tmpState = {
@@ -702,8 +711,9 @@ function renderStripCanvasOnly(canvas, photos4, opts) {
   const off = document.createElement('canvas');
   renderComposition(off, tmpState, null, 0.55);
   // Crop the centered strip from offscreen canvas
-  const sw = off.width * 0.56;
-  const sh = sw * 2.92;
+  const maxStripH = off.height * 0.86;
+  const sw = Math.min(off.width * 0.56, maxStripH / 3.15);
+  const sh = sw * 3.15;
   const sx = (off.width - sw) / 2;
   const sy = (off.height - sh) / 2;
   ctx.clearRect(0, 0, canvas.width, canvas.height);

@@ -284,11 +284,10 @@ function drawSingleStrip(ctx, photos, startSlotIndex, x, y, stripW, stripH, opti
 
   const padX = stripW * 0.068;
   const padTop = stripW * 0.068;
-  const gap = stripW * 0.038;
-  const footerH = stripH * 0.145;
+  const gap = stripW * 0.036;
   const photoW = stripW - padX * 2;
-  const availH = stripH - padTop - footerH - gap * 3;
-  const photoH = availH / 4;
+  const photoH = photoW * (3 / 4); // Exact 4:3 matching viewfinder & captureVideoFrame
+  const footerH = stripH - padTop - photoH * 4 - gap * 3;
 
   for (let i = 0; i < 4; i++) {
     const py = y + padTop + i * (photoH + gap);
@@ -365,10 +364,13 @@ export function renderComposition(canvas, state, frameIndex = null, scale = 1) {
   const strip2Photos = state.photos.slice(4, 8);
   const mode = state.stripMode;
 
+  const STRIP_RATIO = 3.15;
+
   if (mode === 'both') {
     const isStory = state.layout === 'story-9-16';
-    const stripW = isStory ? w * 0.39 : w * 0.37;
-    const stripH = stripW * 2.92;
+    const maxStripH = h * (isStory ? 0.72 : 0.86);
+    const stripW = Math.min(isStory ? w * 0.39 : w * 0.37, maxStripH / STRIP_RATIO);
+    const stripH = stripW * STRIP_RATIO;
     const gapX = w * 0.055;
     const startX = (w - (stripW * 2 + gapX)) / 2;
     const startY = (h - stripH) / 2;
@@ -387,9 +389,9 @@ export function renderComposition(canvas, state, frameIndex = null, scale = 1) {
   } else {
     const isStrip2 = mode === 'strip2';
     const activePhotos = isStrip2 ? strip2Photos : strip1Photos;
-    const maxStripH = h * 0.84;
-    const stripW = Math.min(w * 0.56, maxStripH / 2.92);
-    const stripH = stripW * 2.92;
+    const maxStripH = h * 0.86;
+    const stripW = Math.min(w * 0.56, maxStripH / STRIP_RATIO);
+    const stripH = stripW * STRIP_RATIO;
     const startX = (w - stripW) / 2;
     const startY = (h - stripH) / 2;
     drawSingleStrip(ctx, activePhotos, isStrip2 ? 4 : 0, startX, startY, stripW, stripH, state, frameIndex);

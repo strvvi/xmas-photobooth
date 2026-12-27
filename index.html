@@ -86,7 +86,16 @@
             <div class="mini-strip-footer">Merry Christmas</div>
           </div>
 
-          <div class="entrance-template-picker" id="entrance-template-picker"></div>
+          <div class="entrance-options-col">
+            <div class="entrance-ratio-row">
+              <span class="group-label">單格照片比例</span>
+              <div class="segmented-row" id="entrance-ratio-selector">
+                <button type="button" class="seg-btn active" data-ratio="3:2">3:2 橫式</button>
+                <button type="button" class="seg-btn" data-ratio="1:1">1:1 正方形</button>
+              </div>
+            </div>
+            <div class="entrance-template-picker" id="entrance-template-picker"></div>
+          </div>
         </div>
 
         <div class="entrance-actions">
@@ -153,6 +162,7 @@
           <div class="capture-toolbar">
             <div class="filter-pills" id="capture-filter-pills"></div>
             <div class="camera-utils">
+              <button type="button" id="btn-capture-ratio" class="util-chip active">比例 3:2</button>
               <button type="button" id="btn-capture-template" class="util-chip active">歌詞模板</button>
               <button type="button" id="btn-beauty-toggle" class="util-chip">柔光美肌</button>
               <button type="button" id="btn-mirror-toggle" class="util-chip active">鏡像翻轉</button>
@@ -373,6 +383,14 @@
         </div>
 
         <div class="tab-content" id="tab-text">
+          <div class="control-group">
+            <label class="group-label">單格照片比例</label>
+            <div class="segmented-row" id="studio-ratio-selector">
+              <button type="button" class="seg-btn active" data-ratio="3:2">3:2 橫式</button>
+              <button type="button" class="seg-btn" data-ratio="1:1">1:1 正方形</button>
+            </div>
+          </div>
+
           <div class="control-group">
             <label class="group-label">輸出尺寸</label>
             <div class="segmented-row" id="layout-selector">

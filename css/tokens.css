@@ -1,0 +1,75 @@
+/* Hallmark · redesign: full · scope: app · genre: editorial · theme: Solstice · solstice: long-light · deal: manual · v2.0.0 */
+/* Hallmark · pre-emit critique: P5 H5 E5 S5 R5 V5 · cut: removed dark sweater wallpaper, glowing neon marquee bulbs, emoji icons, eyebrows, and nested cards to let the real photobooth strips and Usagi cutouts lead on warm Solstice paper */
+
+:root {
+  /* Solstice (long-light) surface & ink palette */
+  --color-paper: oklch(94% 0.03 80);
+  --color-paper-2: oklch(97% 0.02 85);
+  --color-paper-3: oklch(89% 0.05 80);
+  --color-ink: oklch(27% 0.05 50);
+  --color-ink-2: oklch(36% 0.05 50);
+  --color-muted: oklch(48% 0.06 55);
+  --color-rule: oklch(84% 0.06 78);
+
+  /* Festive vermilion signal & ruling gold */
+  --color-accent: oklch(54% 0.20 24);
+  --color-accent-hover: oklch(48% 0.20 24);
+  --color-accent-ink: oklch(97% 0.02 85);
+  --color-focus: oklch(54% 0.20 24);
+  --color-gold: oklch(74% 0.14 75);
+  --color-gold-2: oklch(84% 0.11 80);
+  --color-forest: oklch(35% 0.08 158);
+  --color-velvet: oklch(42% 0.17 20);
+  --color-velvet-deep: oklch(28% 0.12 18);
+  --color-velvet-hi: oklch(50% 0.18 22);
+  --color-scrim: oklch(22% 0.04 45 / 0.56);
+  --color-scrim-soft: oklch(22% 0.04 45 / 0.12);
+  --color-flash: oklch(98.5% 0.01 82);
+
+  /* Typography */
+  --font-display: "Yeseva One", "Noto Serif TC", ui-serif, Georgia, serif;
+  --font-body: "Archivo", "Noto Sans TC", ui-sans-serif, system-ui, sans-serif;
+  --font-outlier: "Archivo Narrow", "Noto Sans TC", ui-sans-serif, sans-serif;
+
+  /* App fixed type scale (ratio ~1.18) */
+  --text-xs: 0.78rem;
+  --text-sm: 0.875rem;
+  --text-base: 1rem;
+  --text-md: 1.15rem;
+  --text-lg: 1.45rem;
+  --text-xl: 1.95rem;
+  --text-display: clamp(2rem, 3.6vw, 2.85rem);
+  --tracking-display: -0.005em;
+  --display-weight: 400;
+
+  /* Spacing scale */
+  --space-2xs: 4px;
+  --space-xs: 8px;
+  --space-sm: 12px;
+  --space-md: 16px;
+  --space-lg: 24px;
+  --space-xl: 32px;
+  --space-2xl: 48px;
+  --space-3xl: 64px;
+
+  /* Solstice square geometry & pill controls */
+  --radius-card: 0px;
+  --radius-pill: 999px;
+  --rule-hair: 1px;
+  --rule-bar: 2px;
+  --shadow-card: 10px 10px 0 var(--color-paper-3);
+  --shadow-sm: 6px 6px 0 var(--color-paper-3);
+
+  /* Layout & z-index */
+  --container-max: 1260px;
+  --topbar-height: 58px;
+  --z-sticky-nav: 40;
+  --z-modal: 80;
+  --z-toast: 95;
+
+  /* Motion */
+  --dur-micro: 120ms;
+  --dur-short: 220ms;
+  --dur-med: 520ms;
+  --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+}

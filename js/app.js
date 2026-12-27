@@ -70,6 +70,7 @@ const views = {
 };
 
 const els = {
+  btnBrandHome: document.getElementById('btn-brand-home'),
   snowLayer: document.getElementById('snow-layer'),
   btnOpenGiftModal: document.getElementById('btn-open-gift-modal'),
   btnToggleBgm: document.getElementById('btn-toggle-bgm'),
@@ -237,7 +238,7 @@ function buildEntranceTemplates() {
     btn.dataset.tpl = tpl.id;
     btn.innerHTML = `
       <div class="ent-tpl-title">
-        <span>${tpl.id === 'usagi-collab' ? '🐰 ' : tpl.id === 'lyric-template' ? '🎵 ' : '🎄 '}${tpl.name}</span>
+        <span>${tpl.name}</span>
         <span class="ent-tpl-badge">${tpl.badge}</span>
       </div>
       <div class="ent-tpl-desc">${tpl.desc}</div>
@@ -262,7 +263,7 @@ function setTemplate(tplId) {
   });
   // Sync Capture quick button
   const activeTpl = TEMPLATES.find((t) => t.id === tplId) || TEMPLATES[0];
-  els.btnCaptureTemplate.textContent = `${tplId === 'usagi-collab' ? '🐰' : tplId === 'lyric-template' ? '🎵' : '🎄'} ${activeTpl.shortName}`;
+  els.btnCaptureTemplate.textContent = activeTpl.shortName;
 
   // If switching to Usagi collab, switch to warm color filter by default if still on B&W so characters & photos pop!
   if (tplId === 'usagi-collab' && state.filterId === 'bw') {
@@ -558,7 +559,7 @@ async function runAutoShootSequence() {
   }
 
   state.autoShootActive = true;
-  els.btnAutoShoot.textContent = '⏹ 停止連拍';
+  els.btnAutoShoot.textContent = '停止連拍';
 
   while (state.autoShootActive && state.view === 'capture') {
     const targetSlot = state.photos[state.activeSlot]
@@ -573,8 +574,8 @@ async function runAutoShootSequence() {
     const remaining = state.photos.some((p) => !p);
     if (!remaining) {
       state.autoShootActive = false;
-      els.btnAutoShoot.textContent = '📸 開始自動連拍';
-      showToast('8 張全部拍完囉！正在送去沖印 ✨');
+      els.btnAutoShoot.textContent = '開始自動連拍';
+      showToast('8 張全部拍完，正在送去沖印');
       await sleep(700);
       startPrintingSequence();
       return;
@@ -584,14 +585,14 @@ async function runAutoShootSequence() {
   }
 
   state.autoShootActive = false;
-  els.btnAutoShoot.textContent = '📸 開始自動連拍';
+  els.btnAutoShoot.textContent = '開始自動連拍';
 }
 
 function updatePoseUI() {
   const pose = POSES[state.activeSlot] || POSES[0];
   const nextPose = POSES[(state.activeSlot + 1) % POSES.length];
 
-  els.captureProgressPill.textContent = `POSE ${pose.id} / 8`;
+  els.captureProgressPill.textContent = `第 ${pose.id} 張，共 8 張`;
   els.poseTitle.textContent = pose.title;
   els.poseTip.textContent = `${pose.lyric} ${pose.tip}`;
 
@@ -605,7 +606,7 @@ function updatePoseUI() {
 
   const takenCount = state.photos.filter(Boolean).length;
   els.btnGoPrint.classList.toggle('hidden', takenCount === 0);
-  els.btnGoPrint.textContent = takenCount === 8 ? '8 張完成，開始沖印 →' : `先用 ${takenCount} 張沖印 →`;
+  els.btnGoPrint.textContent = takenCount === 8 ? '8 張完成，開始沖印' : `先用 ${takenCount} 張沖印`;
   updateLiveViewfinderOverlay();
 }
 
@@ -669,7 +670,7 @@ async function startPrintingSequence() {
 
   els.printedStripsTray.classList.remove('extruded');
   els.btnSkipPrint.classList.add('hidden');
-  els.printingStatusPill.innerHTML = `<span class="pulse-dot"></span><span>2 條聖誕拍貼正在緩慢印出中...</span>`;
+  els.printingStatusPill.textContent = '兩條聖誕拍貼正在緩慢印出';
 
   // Trigger CSS slide-out + realistic printer sound
   requestAnimationFrame(() => {
@@ -681,7 +682,7 @@ async function startPrintingSequence() {
 
   setTimeout(() => {
     if (state.view === 'printing') {
-      els.printingStatusPill.innerHTML = `<span>✨ 沖印完成！可以開始挑選底紙與裝飾囉</span>`;
+      els.printingStatusPill.textContent = '沖印完成，可以開始挑選底紙與裝飾';
       els.btnSkipPrint.classList.remove('hidden');
     }
   }, 3150);
@@ -737,7 +738,7 @@ function buildStudioControls() {
     btn.dataset.tpl = tpl.id;
     btn.innerHTML = `
       <div>
-        <strong>${tpl.id === 'usagi-collab' ? '🐰 ' : tpl.id === 'lyric-template' ? '🎵 ' : '🎄 '}${tpl.name}</strong>
+        <strong>${tpl.name}</strong>
         <small>${tpl.desc}</small>
       </div>
     `;
@@ -771,8 +772,9 @@ function buildStudioControls() {
   });
 
   const applyAllBtn = document.createElement('button');
-  applyAllBtn.className = 'sample-apply-all-btn';
-  applyAllBtn.textContent = '✨ 全部填入我的範例照';
+  applyAllBtn.type = 'button';
+  applyAllBtn.className = 'btn-mini';
+  applyAllBtn.textContent = '全部套用範例照';
   applyAllBtn.addEventListener('click', async () => {
     boothAudio.playPop(680);
     await loadDemoPhotos();
@@ -981,7 +983,7 @@ function renderStickerOverlay() {
 function toggleDoodleMode(forceVal) {
   state.doodleMode = typeof forceVal === 'boolean' ? forceVal : !state.doodleMode;
   els.btnDoodleMode.classList.toggle('active', state.doodleMode);
-  els.btnDoodleMode.textContent = state.doodleMode ? '✏️ 手繪塗鴉：開' : '✏️ 手繪塗鴉：關';
+  els.btnDoodleMode.textContent = state.doodleMode ? '手繪塗鴉：開' : '手繪塗鴉：關';
   els.doodleBar.classList.toggle('hidden', !state.doodleMode);
   els.canvasContainer.classList.toggle('doodle-active', state.doodleMode);
   if (state.doodleMode) {
@@ -1061,8 +1063,9 @@ function renderStudioSlotList() {
     item.appendChild(num);
 
     const retakeBtn = document.createElement('button');
+    retakeBtn.type = 'button';
     retakeBtn.className = 'slot-retake-btn';
-    retakeBtn.textContent = '📷';
+    retakeBtn.innerHTML = '<svg class="icon icon--sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg>';
     retakeBtn.title = `單獨重拍第 ${idx + 1} 張`;
     retakeBtn.addEventListener('click', (e) => {
       e.stopPropagation();
@@ -1166,8 +1169,8 @@ function toggleLivePlayback() {
   } else {
     state.livePlaying = true;
     state.liveFrameIdx = 0;
-    els.btnToggleLivePlay.classList.add('playing');
-    els.btnToggleLivePlay.textContent = '⏸ 暫停動態預覽';
+    els.btnToggleLivePlay.classList.add('active');
+    els.btnToggleLivePlay.textContent = '暫停動態預覽';
     state.liveTimer = setInterval(() => {
       state.liveFrameIdx = (state.liveFrameIdx + 1) % 12;
       redrawStudio();
@@ -1181,8 +1184,8 @@ function stopLivePlayback() {
     state.liveTimer = null;
   }
   state.livePlaying = false;
-  els.btnToggleLivePlay.classList.remove('playing');
-  els.btnToggleLivePlay.textContent = '▶ 預覽動態四格';
+  els.btnToggleLivePlay.classList.remove('active');
+  els.btnToggleLivePlay.textContent = '預覽動態四格';
   if (state.view === 'studio') redrawStudio();
 }
 
@@ -1202,8 +1205,8 @@ async function exportStaticPng() {
   link.click();
 
   els.btnExportPng.disabled = false;
-  els.exportStatus.textContent = '✅ 已儲存高畫質聖誕拍貼 (PNG)！';
-  showToast('下載完成！快分享到 IG 限動吧 🎄');
+  els.exportStatus.textContent = '已儲存高畫質聖誕拍貼 (PNG)';
+  showToast('下載完成，可以分享到限時動態');
 }
 
 async function exportAnimatedGif() {
@@ -1238,8 +1241,8 @@ async function exportAnimatedGif() {
 
   els.btnExportGif.disabled = false;
   els.btnExportPng.disabled = false;
-  els.exportStatus.textContent = '✅ 動態四格 GIF 匯出成功！';
-  showToast('動態四格 GIF 已下載 ✨');
+  els.exportStatus.textContent = '動態四格 GIF 匯出成功';
+  showToast('動態四格 GIF 已下載');
 }
 
 // ==================== UPLOAD & DEMO PHOTOS ====================
@@ -1314,11 +1317,17 @@ async function loadDemoPhotos() {
 
 // ==================== EVENT BINDINGS ====================
 function bindEvents() {
+  // Brand home
+  els.btnBrandHome.addEventListener('click', () => {
+    state.autoShootActive = false;
+    switchView('entrance');
+  });
+
   // Audio pills
   els.btnToggleBgm.addEventListener('click', () => {
     const on = boothAudio.toggleBGM();
     els.btnToggleBgm.classList.toggle('active', on);
-    els.bgmLabel.textContent = on ? '♫ 聖誕鋼琴：開' : '♫ 聖誕鋼琴：關';
+    els.bgmLabel.textContent = on ? '聖誕鋼琴：開' : '聖誕鋼琴：關';
   });
 
   // Envelope View Events
@@ -1453,7 +1462,7 @@ function bindEvents() {
     const next = !boothAudio.sfxEnabled;
     boothAudio.setSfxEnabled(next);
     els.btnToggleSfx.classList.toggle('active', next);
-    els.sfxLabel.textContent = next ? '🔊 音效：開' : '🔇 音效：關';
+    els.sfxLabel.textContent = next ? '音效：開' : '音效：關';
     if (next) boothAudio.playPop(620);
   });
 
@@ -1517,7 +1526,7 @@ function bindEvents() {
 
   els.btnTimerToggle.addEventListener('click', () => {
     state.countdownSeconds = state.countdownSeconds === 3 ? 5 : 3;
-    els.btnTimerToggle.textContent = `⏱ ${state.countdownSeconds}秒`;
+    els.btnTimerToggle.textContent = `倒數 ${state.countdownSeconds} 秒`;
     boothAudio.playPop(540);
   });
 
@@ -1548,7 +1557,7 @@ function bindEvents() {
   els.btnAutoShoot.addEventListener('click', () => {
     if (state.autoShootActive) {
       state.autoShootActive = false;
-      els.btnAutoShoot.textContent = '📸 開始自動連拍';
+      els.btnAutoShoot.textContent = '開始自動連拍';
     } else {
       runAutoShootSequence();
     }

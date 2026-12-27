@@ -79,7 +79,7 @@ export const TEMPLATES = [
     id: 'lyric-template',
     name: 'Last Christmas 歌詞模板',
     shortName: '歌詞模板',
-    badge: 'twice shy • push me away',
+    badge: 'twice shy, push me away',
     desc: '每格印上復古英文歌詞標題與底片編號',
   },
   {

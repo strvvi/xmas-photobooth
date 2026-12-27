@@ -1,39 +1,139 @@
 /**
- * Lightweight pure-JS GIF89a animated GIF encoder.
- * Uses a fast 6-6-6 RGB + grayscale 256-color palette (zero external dependencies, fast on mobile & desktop).
+ * Pure-JS GIF89a animated GIF encoder with Adaptive 256-Color Median-Cut Palette + 4x4 Bayer Dithering.
+ * Produces smooth skin tones, crisp text, and zero inter-frame flicker.
  */
+const BAYER_4X4 = [
+  [0, 8, 2, 10],
+  [12, 4, 14, 6],
+  [3, 11, 1, 9],
+  [15, 7, 13, 5],
+];
+
 export class SimpleGifEncoder {
-  constructor(width, height, delayMs = 130) {
+  constructor(width, height, delayMs = 135) {
     this.width = width;
     this.height = height;
     this.delayCs = Math.max(2, Math.round(delayMs / 10));
     this.out = [];
-    this.palette = this.buildPalette();
-    this.writeHeader();
+    this.palette = null;
+    this.lut = null; // 32x32x32 RGB555 -> palette index fast lookup cache
+    this.headerWritten = false;
   }
 
-  buildPalette() {
-    // 216 web-safe 6x6x6 cube + 40 warm/grayscale ramp = 256 colors
-    const pal = new Uint8Array(256 * 3);
-    let idx = 0;
-    const levels = [0, 51, 102, 153, 204, 255];
-    for (let r = 0; r < 6; r++) {
-      for (let g = 0; g < 6; g++) {
-        for (let b = 0; b < 6; b++) {
-          pal[idx++] = levels[r];
-          pal[idx++] = levels[g];
-          pal[idx++] = levels[b];
-        }
+  buildAdaptivePalette(rgba) {
+    // Collect 5-bit RGB histogram (32x32x32 = 32768 buckets) for ultra-fast median cut
+    const hist = new Uint32Array(32768);
+    const totalPixels = this.width * this.height;
+    const step = totalPixels > 120000 ? 2 : 1; // Sample every 2nd pixel for speed
+    for (let i = 0; i < totalPixels; i += step) {
+      const p = i * 4;
+      const key = ((rgba[p] >> 3) << 10) | ((rgba[p + 1] >> 3) << 5) | (rgba[p + 2] >> 3);
+      hist[key]++;
+    }
+
+    // Gather non-empty buckets
+    const buckets = [];
+    for (let k = 0; k < 32768; k++) {
+      if (hist[k] > 0) {
+        buckets.push({
+          r: ((k >> 10) & 31) * 8 + 4,
+          g: ((k >> 5) & 31) * 8 + 4,
+          b: (k & 31) * 8 + 4,
+          count: hist[k],
+        });
       }
     }
-    // 40 fine grayscale steps for crisp B&W & skin tones
-    for (let i = 0; i < 40; i++) {
-      const v = Math.round((i / 39) * 255);
-      pal[idx++] = v;
-      pal[idx++] = v;
-      pal[idx++] = v;
+
+    // Median-cut split into up to 256 boxes
+    const boxes = [buckets];
+    while (boxes.length < 256) {
+      // Pick box with largest color range * log(count)
+      let bestIdx = -1;
+      let bestScore = -1;
+      let bestAxis = 'r';
+
+      for (let i = 0; i < boxes.length; i++) {
+        const box = boxes[i];
+        if (box.length <= 1) continue;
+        let minR = 255, maxR = 0, minG = 255, maxG = 0, minB = 255, maxB = 0;
+        let sum = 0;
+        for (let j = 0; j < box.length; j++) {
+          const c = box[j];
+          if (c.r < minR) minR = c.r;
+          if (c.r > maxR) maxR = c.r;
+          if (c.g < minG) minG = c.g;
+          if (c.g > maxG) maxG = c.g;
+          if (c.b < minB) minB = c.b;
+          if (c.b > maxB) maxB = c.b;
+          sum += c.count;
+        }
+        const dR = maxR - minR;
+        const dG = maxG - minG;
+        const dB = maxB - minB;
+        const maxD = Math.max(dR, dG, dB);
+        if (maxD === 0) continue;
+        const score = maxD * Math.sqrt(sum);
+        if (score > bestScore) {
+          bestScore = score;
+          bestIdx = i;
+          bestAxis = dR >= dG && dR >= dB ? 'r' : dG >= dB ? 'g' : 'b';
+        }
+      }
+
+      if (bestIdx === -1) break;
+      const box = boxes.splice(bestIdx, 1)[0];
+      box.sort((a, b) => a[bestAxis] - b[bestAxis]);
+      const mid = box.length >> 1;
+      boxes.push(box.slice(0, mid), box.slice(mid));
     }
-    return pal;
+
+    // Compute weighted average color for each box
+    const pal = new Uint8Array(256 * 3);
+    for (let i = 0; i < boxes.length && i < 256; i++) {
+      const box = boxes[i];
+      let rSum = 0, gSum = 0, bSum = 0, total = 0;
+      for (let j = 0; j < box.length; j++) {
+        const c = box[j];
+        rSum += c.r * c.count;
+        gSum += c.g * c.count;
+        bSum += c.b * c.count;
+        total += c.count;
+      }
+      if (total > 0) {
+        pal[i * 3] = Math.round(rSum / total);
+        pal[i * 3 + 1] = Math.round(gSum / total);
+        pal[i * 3 + 2] = Math.round(bSum / total);
+      }
+    }
+    this.palette = pal;
+    this.lut = new Int16Array(32768).fill(-1);
+  }
+
+  nearestColorIndex(r, g, b) {
+    const cr = r < 0 ? 0 : r > 255 ? 255 : r;
+    const cg = g < 0 ? 0 : g > 255 ? 255 : g;
+    const cb = b < 0 ? 0 : b > 255 ? 255 : b;
+    const key = ((cr >> 3) << 10) | ((cg >> 3) << 5) | (cb >> 3);
+    const cached = this.lut[key];
+    if (cached !== -1) return cached;
+
+    let bestIdx = 0;
+    let bestDist = Infinity;
+    const pal = this.palette;
+    for (let i = 0; i < 256; i++) {
+      const dr = cr - pal[i * 3];
+      const dg = cg - pal[i * 3 + 1];
+      const db = cb - pal[i * 3 + 2];
+      // Perceptual RGB weights (human eye is most sensitive to green & skin tones)
+      const dist = dr * dr * 2 + dg * dg * 4 + db * db;
+      if (dist < bestDist) {
+        bestDist = dist;
+        bestIdx = i;
+        if (dist === 0) break;
+      }
+    }
+    this.lut[key] = bestIdx;
+    return bestIdx;
   }
 
   writeByte(b) {
@@ -56,8 +156,8 @@ export class SimpleGifEncoder {
     this.writeShort(this.height);
     // Global Color Table Flag (1), Color Res (7), Sort (0), Size of GCT (7 -> 256 colors)
     this.writeByte(0xf7);
-    this.writeByte(0); // bg color index
-    this.writeByte(0); // pixel aspect ratio
+    this.writeByte(0);
+    this.writeByte(0);
     for (let i = 0; i < this.palette.length; i++) {
       this.out.push(this.palette[i]);
     }
@@ -68,29 +168,24 @@ export class SimpleGifEncoder {
     this.writeString('NETSCAPE2.0');
     this.writeByte(3);
     this.writeByte(1);
-    this.writeShort(0); // loop forever
+    this.writeShort(0);
     this.writeByte(0);
+    this.headerWritten = true;
   }
 
   quantizeRGBA(rgba) {
-    const len = this.width * this.height;
-    const indices = new Uint8Array(len);
-    for (let i = 0, p = 0; i < len; i++, p += 4) {
-      const r = rgba[p];
-      const g = rgba[p + 1];
-      const b = rgba[p + 2];
-
-      // Check if near-grayscale to use the smooth 40-level gray ramp
-      const maxC = Math.max(r, g, b);
-      const minC = Math.min(r, g, b);
-      if (maxC - minC <= 10) {
-        const lum = (r * 77 + g * 150 + b * 29) >> 8;
-        indices[i] = 216 + Math.min(39, Math.round((lum / 255) * 39));
-      } else {
-        const ri = Math.round((r / 255) * 5);
-        const gi = Math.round((g / 255) * 5);
-        const bi = Math.round((b / 255) * 5);
-        indices[i] = ri * 36 + gi * 6 + bi;
+    const w = this.width;
+    const h = this.height;
+    const indices = new Uint8Array(w * h);
+    let idx = 0;
+    for (let y = 0; y < h; y++) {
+      const row = BAYER_4X4[y & 3];
+      for (let x = 0; x < w; x++) {
+        const p = idx * 4;
+        // Subtle ordered dither (-10..+10) for smooth skin gradients without frame flicker
+        const d = (row[x & 3] - 7.5) * 1.25;
+        indices[idx] = this.nearestColorIndex(rgba[p] + d, rgba[p + 1] + d, rgba[p + 2] + d);
+        idx++;
       }
     }
     return indices;
@@ -98,15 +193,19 @@ export class SimpleGifEncoder {
 
   addFrame(ctx) {
     const imgData = ctx.getImageData(0, 0, this.width, this.height);
+    if (!this.headerWritten) {
+      this.buildAdaptivePalette(imgData.data);
+      this.writeHeader();
+    }
     const indices = this.quantizeRGBA(imgData.data);
 
     // Graphic Control Extension
     this.writeByte(0x21);
     this.writeByte(0xf9);
     this.writeByte(4);
-    this.writeByte(0x04); // disposal method 1
+    this.writeByte(0x04);
     this.writeShort(this.delayCs);
-    this.writeByte(0); // transparent color index (unused)
+    this.writeByte(0);
     this.writeByte(0);
 
     // Image Descriptor
@@ -115,9 +214,8 @@ export class SimpleGifEncoder {
     this.writeShort(0);
     this.writeShort(this.width);
     this.writeShort(this.height);
-    this.writeByte(0); // no local color table
+    this.writeByte(0);
 
-    // LZW Image Data
     this.encodeLZW(indices, 8);
   }
 
@@ -130,7 +228,6 @@ export class SimpleGifEncoder {
     let nextCode = eoiCode + 1;
     const MAX_CODE = 4095;
 
-    // Fast typed-array hash table for LZW dictionary
     const table = new Map();
     const resetTable = () => {
       table.clear();
@@ -182,7 +279,6 @@ export class SimpleGifEncoder {
       bytes.push(bitBuf & 0xff);
     }
 
-    // Write sub-blocks of max 255 bytes
     let offset = 0;
     while (offset < bytes.length) {
       const chunkLen = Math.min(255, bytes.length - offset);
@@ -192,11 +288,11 @@ export class SimpleGifEncoder {
       }
       offset += chunkLen;
     }
-    this.writeByte(0); // block terminator
+    this.writeByte(0);
   }
 
   finish() {
-    this.writeByte(0x3b); // GIF trailer
+    this.writeByte(0x3b);
     return new Blob([new Uint8Array(this.out)], { type: 'image/gif' });
   }
 }

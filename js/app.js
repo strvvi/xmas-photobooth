@@ -28,6 +28,7 @@ const state = {
   guideHidden: false,
 
   // Visual / Studio Options
+  photoRatio: '3:2', // '3:2' | '1:1'
   templateId: 'lyric-template', // 'lyric-template' | 'usagi-collab' | 'classic'
   filterId: 'color',
   beautyGlow: false,
@@ -98,12 +99,16 @@ const els = {
   btnCopyGiftLink: document.getElementById('btn-copy-gift-link'),
 
   // Entrance
+  miniStrip: document.querySelector('.mini-strip'),
+  entranceRatioSelector: document.getElementById('entrance-ratio-selector'),
   entranceTemplatePicker: document.getElementById('entrance-template-picker'),
   curtainTrigger: document.getElementById('curtain-trigger'),
   btnUploadDirect: document.getElementById('btn-upload-direct'),
   btnDemoMode: document.getElementById('btn-demo-mode'),
 
   // Capture
+  viewfinderFrame: document.getElementById('viewfinder-frame'),
+  btnCaptureRatio: document.getElementById('btn-capture-ratio'),
   captureProgressPill: document.getElementById('capture-progress-pill'),
   poseTitle: document.getElementById('pose-title'),
   poseTip: document.getElementById('pose-tip'),
@@ -180,6 +185,7 @@ const els = {
   stickerPalette: document.getElementById('sticker-palette'),
   btnClearStickers: document.getElementById('btn-clear-stickers'),
   btnOpenDoodle: document.getElementById('btn-open-doodle'),
+  studioRatioSelector: document.getElementById('studio-ratio-selector'),
   layoutSelector: document.getElementById('layout-selector'),
   stripModeSelector: document.getElementById('strip-mode-selector'),
   customNoteInput: document.getElementById('custom-note-input'),
@@ -389,12 +395,32 @@ function applyLiveVideoStyle() {
   els.webcamVideo.style.filter = getPreviewCssFilter(state.filterId, state.beautyGlow);
 }
 
+function setPhotoRatio(ratio) {
+  state.photoRatio = ratio === '1:1' ? '1:1' : '3:2';
+  const isSquare = state.photoRatio === '1:1';
+
+  els.miniStrip?.classList.toggle('ratio-square', isSquare);
+  els.viewfinderFrame?.classList.toggle('ratio-square', isSquare);
+  if (els.btnCaptureRatio) {
+    els.btnCaptureRatio.textContent = `比例 ${state.photoRatio}`;
+  }
+  els.entranceRatioSelector?.querySelectorAll('.seg-btn').forEach((b) => {
+    b.classList.toggle('active', b.dataset.ratio === state.photoRatio);
+  });
+  els.studioRatioSelector?.querySelectorAll('.seg-btn').forEach((b) => {
+    b.classList.toggle('active', b.dataset.ratio === state.photoRatio);
+  });
+  if (state.view === 'studio') redrawStudio();
+}
+
 function captureVideoFrame(targetWidth = 960) {
   const video = els.webcamVideo;
   if (!video.videoWidth || !video.videoHeight) return null;
 
-  const targetRatio = 4 / 3;
-  const targetHeight = Math.round(targetWidth / targetRatio);
+  const isSquare = state.photoRatio === '1:1';
+  const targetRatio = isSquare ? 1 : 3 / 2;
+  const w = isSquare ? Math.min(targetWidth, 720) : targetWidth;
+  const h = Math.round(w / targetRatio);
   const sw = video.videoWidth;
   const sh = video.videoHeight;
   const srcRatio = sw / sh;
@@ -409,14 +435,14 @@ function captureVideoFrame(targetWidth = 960) {
   }
 
   const canvas = document.createElement('canvas');
-  canvas.width = targetWidth;
-  canvas.height = targetHeight;
+  canvas.width = w;
+  canvas.height = h;
   const ctx = canvas.getContext('2d');
   if (state.mirrored) {
-    ctx.translate(targetWidth, 0);
+    ctx.translate(w, 0);
     ctx.scale(-1, 1);
   }
-  ctx.drawImage(video, sx, sy, cropW, cropH, 0, 0, targetWidth, targetHeight);
+  ctx.drawImage(video, sx, sy, cropW, cropH, 0, 0, w, h);
   return canvas;
 }
 
@@ -521,11 +547,14 @@ async function runCountdownAndSnap(slotIndex) {
 
   const finalCanvas = captureVideoFrame(960);
   if (finalCanvas) {
-    // Append final crisp 4:3 frame at end of live clip
+    // Append final crisp frame at end of live clip (matching active 3:2 or 1:1 ratio)
+    const isSquare = state.photoRatio === '1:1';
+    const fw = isSquare ? 320 : 360;
+    const fh = isSquare ? 320 : 240;
     const smallFinal = document.createElement('canvas');
-    smallFinal.width = 360;
-    smallFinal.height = 270;
-    smallFinal.getContext('2d').drawImage(finalCanvas, 0, 0, 360, 270);
+    smallFinal.width = fw;
+    smallFinal.height = fh;
+    smallFinal.getContext('2d').drawImage(finalCanvas, 0, 0, fw, fh);
     liveFrames.push(smallFinal, smallFinal);
 
     state.photos[slotIndex] = {
@@ -698,10 +727,11 @@ async function startPrintingSequence() {
 }
 
 function renderStripCanvasOnly(canvas, photos4, opts) {
+  const isSquare = opts.photoRatio === '1:1';
+  const stripRatio = isSquare ? 4.02 : 2.86;
   canvas.width = 320;
-  canvas.height = 1008;
+  canvas.height = Math.round(320 * stripRatio);
   const ctx = canvas.getContext('2d');
-  // Reuse full renderer on a cropped strip composition
   const tmpState = {
     ...opts,
     photos: [...photos4, ...photos4],
@@ -710,10 +740,9 @@ function renderStripCanvasOnly(canvas, photos4, opts) {
   };
   const off = document.createElement('canvas');
   renderComposition(off, tmpState, null, 0.55);
-  // Crop the centered strip from offscreen canvas
-  const maxStripH = off.height * 0.86;
-  const sw = Math.min(off.width * 0.56, maxStripH / 3.15);
-  const sh = sw * 3.15;
+  const maxStripH = off.height * 0.88;
+  const sw = Math.min(off.width * 0.56, maxStripH / stripRatio);
+  const sh = sw * stripRatio;
   const sx = (off.width - sw) / 2;
   const sy = (off.height - sh) / 2;
   ctx.clearRect(0, 0, canvas.width, canvas.height);
@@ -1504,6 +1533,28 @@ function bindEvents() {
   });
 
   els.uploadInput.addEventListener('change', (e) => handleUploadedFiles(e.target.files));
+
+  // Entrance & Studio & Capture Photo Ratio Selectors (3:2 vs 1:1)
+  els.entranceRatioSelector?.querySelectorAll('.seg-btn').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      boothAudio.playPop(580);
+      setPhotoRatio(btn.dataset.ratio);
+    });
+  });
+
+  els.studioRatioSelector?.querySelectorAll('.seg-btn').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      boothAudio.playPop(580);
+      setPhotoRatio(btn.dataset.ratio);
+    });
+  });
+
+  els.btnCaptureRatio?.addEventListener('click', () => {
+    boothAudio.playPop(580);
+    const next = state.photoRatio === '3:2' ? '1:1' : '3:2';
+    setPhotoRatio(next);
+    showToast(`已切換為 ${next} 比例`);
+  });
 
   // Capture Controls
   els.btnCaptureTemplate.addEventListener('click', () => {

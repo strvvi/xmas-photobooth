@@ -282,11 +282,12 @@ function drawSingleStrip(ctx, photos, startSlotIndex, x, y, stripW, stripH, opti
   ctx.lineWidth = Math.max(1, stripW * 0.004);
   ctx.stroke();
 
+  const isSquare = options.photoRatio === '1:1';
   const padX = stripW * 0.068;
   const padTop = stripW * 0.068;
   const gap = stripW * 0.036;
   const photoW = stripW - padX * 2;
-  const photoH = photoW * (3 / 4); // Exact 4:3 matching viewfinder & captureVideoFrame
+  const photoH = isSquare ? photoW : photoW * (2 / 3); // Exact 1:1 or 3:2 matching viewfinder & capture
   const footerH = stripH - padTop - photoH * 4 - gap * 3;
 
   for (let i = 0; i < 4; i++) {
@@ -364,11 +365,12 @@ export function renderComposition(canvas, state, frameIndex = null, scale = 1) {
   const strip2Photos = state.photos.slice(4, 8);
   const mode = state.stripMode;
 
-  const STRIP_RATIO = 3.15;
+  const isSquare = state.photoRatio === '1:1';
+  const STRIP_RATIO = isSquare ? 4.02 : 2.86;
 
   if (mode === 'both') {
     const isStory = state.layout === 'story-9-16';
-    const maxStripH = h * (isStory ? 0.72 : 0.86);
+    const maxStripH = h * (isStory ? (isSquare ? 0.82 : 0.72) : 0.88);
     const stripW = Math.min(isStory ? w * 0.39 : w * 0.37, maxStripH / STRIP_RATIO);
     const stripH = stripW * STRIP_RATIO;
     const gapX = w * 0.055;
@@ -389,7 +391,7 @@ export function renderComposition(canvas, state, frameIndex = null, scale = 1) {
   } else {
     const isStrip2 = mode === 'strip2';
     const activePhotos = isStrip2 ? strip2Photos : strip1Photos;
-    const maxStripH = h * 0.86;
+    const maxStripH = h * 0.88;
     const stripW = Math.min(w * 0.56, maxStripH / STRIP_RATIO);
     const stripH = stripW * STRIP_RATIO;
     const startX = (w - stripW) / 2;

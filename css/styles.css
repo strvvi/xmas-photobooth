@@ -462,11 +462,27 @@
   gap: 5px;
 }
 
+.entrance-options-col {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-sm);
+}
+
+.entrance-ratio-row {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
 .mini-strip img {
   width: 100%;
-  aspect-ratio: 4 / 3;
+  aspect-ratio: 3 / 2;
   object-fit: cover;
   display: block;
+}
+
+.mini-strip.ratio-square img {
+  aspect-ratio: 1 / 1;
 }
 
 .mini-strip-footer {
@@ -749,12 +765,18 @@
 .viewfinder-frame {
   position: relative;
   width: 100%;
-  aspect-ratio: 4 / 3;
+  aspect-ratio: 3 / 2;
   max-height: 450px;
   background: var(--color-ink);
   border: var(--rule-bar) solid var(--color-ink);
   box-shadow: var(--shadow-card);
   overflow: hidden;
+}
+
+.viewfinder-frame.ratio-square {
+  aspect-ratio: 1 / 1;
+  max-width: 450px;
+  margin: 0 auto;
 }
 
 #webcam-video {
@@ -2026,7 +2048,11 @@
   }
 
   .viewfinder-frame {
-    aspect-ratio: 4 / 3;
+    aspect-ratio: 3 / 2;
+  }
+
+  .viewfinder-frame.ratio-square {
+    aspect-ratio: 1 / 1;
   }
 
   .studio-layout {
